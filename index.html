@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShieldEdu | Cybersecurity defence for everyday people</title>
+
+  <style>
+    /* ======================================================================
+       ShieldEdu: single-file site. Sections in this file:
+         CSS   1 Theme tokens   2 Base   3 Layout   4 Components   5 Dialogs   6 Responsive
+         HTML  Page skeleton (header, main, footer, dialog root)
+         JS    1 Data   2 State   3 Helpers   4 Views   5 Dialogs   6 Behaviour   7 Init
+       ====================================================================== */
+
+    /* ---------- 1. THEME TOKENS (dark is the default) ---------- */
+    :root {
+      --bg: #0b1324;      --surface: #121c33;  --surface-2: #19264a;  --line: #2a3b63;
+      --text: #e9eef8;    --muted: #a3b3d0;
+      --safe: #34d399;    --cyan: #22d3ee;     --warn: #fbbf24;       --risk: #f87171;
+      --on-safe: #052e24; --on-cyan: #04202a;  --on-warn: #1b1405;    --on-risk: #1b1405;
+      --overlay: rgba(3, 8, 20, .65);
+      --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    [data-theme="light"] {
+      --bg: #f3f6fb;      --surface: #ffffff;  --surface-2: #e9eff8;  --line: #c8d4e6;
+      --text: #0e1a33;    --muted: #44567a;
+      --safe: #047857;    --cyan: #0e7490;     --warn: #92400e;       --risk: #b91c1c;
+      --on-safe: #ffffff; --on-cyan: #ffffff;  --on-warn: #ffffff;    --on-risk: #ffffff;
+      --overlay: rgba(14, 26, 51, .5);
+    }
+
+    /* ---------- 2. BASE ---------- */
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.55; }
+    body.no-scroll { overflow: hidden; }
+    h1, h2, h3, p, ul, ol, dl, dd, fieldset { margin: 0; }
+    ul, ol { padding: 0; list-style: none; }
+    h1, h2, h3 { font-family: var(--serif); letter-spacing: -0.01em; line-height: 1.15; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--cyan); }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+    input[type="checkbox"] { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--safe); flex-shrink: 0; }
+    .skip-link { position: absolute; left: -999px; top: .5rem; z-index: 60; background: var(--surface); padding: .5rem 1rem; border-radius: 6px; }
+    .skip-link:focus { left: 1rem; }
+
+    /* ---------- 3. LAYOUT ---------- */
+    .container { width: 100%; max-width: 72rem; margin: 0 auto; padding: 0 1rem; }
+    .section { padding: 2.5rem 0; }
+    .section-last { padding: 2.5rem 0 4rem; }
+    .grid { display: grid; gap: 1rem; }
+    .grid-cards { grid-template-columns: 1fr; }            /* 1 / 2 / 3 columns */
+    .grid-pairs { grid-template-columns: 1fr; }            /* 1 / 2 columns */
+    .grid-triple { grid-template-columns: 1fr; }           /* 1 / 3 columns */
+    .row-between { display: flex; justify-content: space-between; align-items: flex-end; gap: .5rem; flex-wrap: wrap; }
+    .stack { display: flex; flex-direction: column; gap: .5rem; }
+    .filters { display: flex; flex-direction: column; gap: .75rem; margin-top: 1.5rem; }
+    .muted { color: var(--muted); }
+    .small { font-size: .9rem; }
+    .tiny { font-size: .78rem; }
+    .strong { font-weight: 600; }
+    .right { text-align: right; }
+    .mt-1 { margin-top: .5rem; } .mt-2 { margin-top: 1rem; } .mt-3 { margin-top: 1.5rem; } .mt-4 { margin-top: 3rem; }
+    .page-title { font-size: 2rem; }
+    .page-intro { margin-top: .5rem; max-width: 40rem; }
+    .section-title { font-size: 1.5rem; margin-bottom: 1rem; }
+
+    /* Header and navigation */
+    .site-header { position: sticky; top: 0; z-index: 30; background: var(--surface); border-bottom: 1px solid var(--line); }
+    .header-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding-top: .75rem; padding-bottom: .75rem; }
+    .brand { display: flex; align-items: center; gap: .5rem; font-weight: 700; font-size: 1.1rem; background: none; border: 0; padding: 0; }
+    .brand svg { color: var(--safe); }
+    .main-nav { display: none; gap: .25rem; }
+    .main-nav-mobile { display: flex; gap: .25rem; overflow-x: auto; padding: 0 1rem .5rem; }
+    .nav-link { background: none; border: 0; padding: .375rem .75rem; border-radius: 6px; font-size: .9rem; color: var(--muted); white-space: nowrap; }
+    .nav-link:hover { color: var(--text); }
+    .nav-link[aria-current="page"] { background: var(--surface-2); color: var(--text); font-weight: 600; }
+
+    /* Search */
+    .search { position: relative; flex: 1; min-width: 10rem; max-width: 21rem; margin-left: auto; }
+    .search > svg { position: absolute; left: 10px; top: 11px; color: var(--muted); pointer-events: none; }
+    .search input { padding-left: 2rem; }
+    .search-results { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .search-results button { display: flex; justify-content: space-between; gap: .5rem; width: 100%; padding: .55rem .75rem; text-align: left; font-size: .9rem; background: none; border: 0; }
+    .search-results button:hover { background: var(--surface-2); }
+    .search-empty { padding: .75rem; font-size: .9rem; color: var(--muted); }
+
+    /* Footer */
+    .site-footer { background: var(--surface); border-top: 1px solid var(--line); margin-top: 2rem; }
+    .footer-grid { display: grid; gap: 2rem; padding: 2.5rem 1rem; }
+    .footer-brand { display: flex; align-items: center; gap: .5rem; font-weight: 700; font-size: 1.1rem; }
+    .footer-brand svg { color: var(--safe); }
+    .footer-links button { background: none; border: 0; padding: 0; color: var(--muted); }
+    .footer-links button:hover { color: var(--text); }
+    .newsletter { display: flex; gap: .5rem; }
+
+    /* ---------- 4. COMPONENTS ---------- */
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.25rem; transition: border-color .15s; }
+    .card-button { display: flex; flex-direction: column; width: 100%; text-align: left; }
+    .card-button:hover { border-color: var(--cyan); }
+    .card-top { display: flex; align-items: center; justify-content: space-between; }
+    .attack-card .card-top svg { color: var(--risk); }
+    .card h3 { font-size: 1.15rem; margin-top: .75rem; }
+    .card p.muted { margin-top: .25rem; }
+    .card-grow { flex: 1; }
+
+    .btn { border-radius: 6px; padding: .65rem 1.1rem; font-weight: 600; border: 1px solid var(--line); background: var(--surface-2); }
+    .btn:hover { border-color: var(--cyan); }
+    .btn-safe { background: var(--safe); color: var(--on-safe); border-color: var(--safe); }
+    .btn-safe:hover { filter: brightness(1.08); border-color: var(--safe); }
+    .btn-icon { display: inline-flex; padding: .45rem; }
+
+    .pill-group { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+    .pill { border-radius: 999px; padding: .3rem .8rem; font-size: .85rem; border: 1px solid var(--line); background: transparent; color: var(--muted); }
+    .pill[aria-pressed="true"] { background: var(--cyan); color: var(--on-cyan); border-color: var(--cyan); font-weight: 600; }
+    .tag { display: inline-block; border-radius: 4px; padding: .1rem .5rem; font-size: .78rem; border: 1px solid var(--line); color: var(--muted); }
+    .tag-row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+    .tag-self { align-self: flex-start; margin-top: 1rem; }
+
+    input[type="text"], input[type="email"], input[type="search"] {
+      width: 100%; padding: .55rem .8rem; border-radius: 6px; border: 1px solid var(--line);
+      background: var(--surface-2); color: var(--text); font: inherit;
+    }
+    input::placeholder { color: var(--muted); }
+
+    .empty { text-align: center; padding: 2rem; margin-top: 1.5rem; }
+    .bar { height: 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+    .bar > div { height: 100%; background: linear-gradient(90deg, var(--warn), var(--safe)); transition: width .3s; }
+
+    /* Hero + stats */
+    .hero { display: grid; gap: 2.5rem; align-items: start; padding-top: 3rem; padding-bottom: 2rem; }
+    .hero h1 { font-size: clamp(2.2rem, 5vw, 3rem); }
+    .lead { font-size: 1.15rem; max-width: 34rem; margin-top: 1.25rem; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.75rem; }
+    .stats { display: grid; grid-template-columns: 1fr; text-align: center; padding: 0; }
+    .stats > div { padding: 1.25rem; }
+    .stats dt { font: 700 1.9rem var(--serif); color: var(--cyan); }
+    .stats dd { color: var(--muted); font-size: .9rem; }
+
+    /* Phishing demo */
+    .demo-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
+    .demo-head h2 { font-size: 1.25rem; }
+    .email { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 1rem; font-size: .9rem; }
+    .email p + p { margin-top: .5rem; }
+    .flag { border: 1px dashed var(--risk); border-radius: 4px; background: transparent; padding: 0 .25rem; text-align: left; }
+    .flag[aria-pressed="true"] { border-style: solid; background: color-mix(in srgb, var(--risk) 18%, transparent); }
+    .flag-note { border-left: 3px solid var(--risk); padding-left: .6rem; font-size: .9rem; animation: pop .18s ease-out; }
+    .success { color: var(--safe); font-weight: 600; font-size: .9rem; }
+
+    /* Defense guide */
+    .score { font: 700 1.9rem var(--serif); }
+    fieldset.card { min-width: 0; }
+    legend { font: 700 1.15rem var(--serif); padding: 0 .5rem; }
+    .check-item { display: flex; align-items: flex-start; gap: .75rem; padding: .5rem; border-radius: 6px; font-size: .9rem; cursor: pointer; }
+    .check-item:has(input:checked) { background: var(--surface-2); }
+
+    /* Checklist row inside the attack panel */
+    .check-row { display: flex; align-items: flex-start; gap: .75rem; padding: .75rem; font-size: .9rem; cursor: pointer; }
+    .check-row input:checked + span { text-decoration: line-through; opacity: .7; }
+
+    /* Resources */
+    .resource-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
+    .resource-head h3 { margin-top: 0; }
+    .link-ext { display: inline-flex; align-items: center; gap: .25rem; margin-top: .75rem; font-size: .9rem; font-weight: 600; }
+    .read-meta { display: flex; align-items: center; gap: .25rem; margin-top: 1rem; font-size: .78rem; color: var(--muted); }
+
+    /* ---------- 5. DIALOGS (slide-over panel + article modal) ---------- */
+    .overlay { position: fixed; inset: 0; z-index: 40; display: flex; background: var(--overlay); }
+    .overlay-right { justify-content: flex-end; }
+    .overlay-center { align-items: center; justify-content: center; padding: 1rem; }
+    .panel { width: 100%; max-width: 35rem; height: 100%; overflow-y: auto; background: var(--surface); border-left: 1px solid var(--line); animation: slide-in .22s ease-out; }
+    .modal { width: 100%; max-width: 42.5rem; max-height: 90vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; animation: pop .18s ease-out; }
+    .dialog-body { padding: 1.5rem; }
+    .dialog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+    .dialog-head h2 { font-size: 1.6rem; }
+    .dialog-section { font-size: 1.15rem; margin: 1.5rem 0 .5rem; }
+    .timeline { border-left: 2px solid var(--line); margin-left: .9rem; margin-top: .75rem; }
+    .timeline li { position: relative; padding: 0 0 1rem 1.5rem; }
+    .step-dot { position: absolute; left: -12px; top: 0; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: .75rem; font-weight: 700; background: var(--warn); color: var(--on-warn); }
+    .step-dot-last { background: var(--risk); color: var(--on-risk); }
+    .step-name { font-weight: 600; }
+    .signs li { display: flex; gap: .5rem; font-size: .9rem; }
+    .signs svg { color: var(--warn); flex-shrink: 0; margin-top: 3px; }
+    .impact { background: var(--surface-2); border-left: 3px solid var(--risk); border-radius: 8px; padding: 1rem; font-size: .9rem; }
+    .article-meta { margin-top: .5rem; }
+    .article-body { margin-top: 1.5rem; font-family: Georgia, serif; font-size: 1.05rem; line-height: 1.75; }
+    .article-body h3 { font-size: 1.25rem; margin: 1.5rem 0 .25rem; }
+    .article-body p { margin-bottom: .75rem; }
+
+    @keyframes slide-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes pop { from { transform: scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    /* ---------- 6. RESPONSIVE + MOTION ---------- */
+    @media (min-width: 640px) {
+      .grid-cards { grid-template-columns: repeat(2, 1fr); }
+      .stats { grid-template-columns: repeat(3, 1fr); }
+      .stats > div + div { border-left: 1px solid var(--line); }
+    }
+    @media (min-width: 768px) {
+      .main-nav { display: flex; }
+      .main-nav-mobile { display: none; }
+      .grid-pairs { grid-template-columns: repeat(2, 1fr); }
+      .grid-triple { grid-template-columns: repeat(3, 1fr); }
+      .footer-grid { grid-template-columns: repeat(3, 1fr); }
+      .dialog-body-modal { padding: 2rem; }
+    }
+    @media (min-width: 1024px) {
+      .grid-cards { grid-template-columns: repeat(3, 1fr); }
+      .hero { grid-template-columns: 1fr 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- ====================== HEADER ====================== -->
+  <header class="site-header">
+    <div class="container header-row">
+      <button class="brand" data-view="home" aria-label="ShieldEdu home" id="brand"></button>
+      <nav class="main-nav" aria-label="Main" id="nav-desktop"></nav>
+      <div class="search">
+        <span id="search-icon"></span>
+        <input type="search" id="search" placeholder="Search the site" aria-label="Search attacks, articles and resources" autocomplete="off" />
+        <ul class="search-results" id="search-results" hidden></ul>
+      </div>
+      <button class="btn btn-icon" id="theme-toggle"></button>
+    </div>
+    <nav class="main-nav-mobile" aria-label="Main mobile" id="nav-mobile"></nav>
+  </header>
+
+  <!-- ====================== MAIN (filled by JS) ====================== -->
+  <main id="main"></main>
+
+  <!-- ====================== FOOTER ====================== -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <p class="footer-brand" id="footer-brand"></p>
+        <p class="muted small mt-1">All content on this site is for defensive learning and awareness only. It does not contain instructions for attacking systems, and you should only test security on systems you own or have permission to assess.</p>
+      </div>
+      <nav aria-label="Footer">
+        <p class="strong mt-0">Explore</p>
+        <ul class="stack footer-links small mt-1">
+          <li><button data-view="attacks">Attack Library</button></li>
+          <li><button data-view="defense">Defense Guide</button></li>
+          <li><button data-view="blog">Blog &amp; Resources</button></li>
+        </ul>
+      </nav>
+      <div>
+        <p class="strong">Get one tip a week</p>
+        <div class="newsletter mt-1" id="newsletter-form">
+          <input type="email" id="nl-email" placeholder="you@example.com" aria-label="Email address" />
+          <button class="btn btn-safe" id="nl-submit">Subscribe</button>
+        </div>
+        <p class="small mt-1" id="nl-message" role="status" hidden></p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Slide-over and modal are rendered here -->
+  <div id="dialog-root"></div>
+
+  <script>
+    /* ======================================================================
+       1. DATA
+       Add new attacks, checklist items, articles or resources below.
+       All content is defensive and conceptual. No exploit code.
+       ====================================================================== */
+    /* --- Filter options --- */
+    // Shared filter options used by the Attack Library and Resource Hub.
+    const CATEGORIES = ["Social Engineering", "Malware", "Network Attacks", "Web Vulnerabilities", "Account Attacks"];
+
+    const LEVELS = ["Beginner", "Intermediate"];
+
+    const RES_TYPES = ["Government", "Framework", "Tool", "Learning"];
+
+    /* --- Attack Library --- */
+    // Attack Library content. All entries are conceptual and defensive only.
+    const ATTACKS = [
+      {
+        id: "phishing", name: "Phishing and spear phishing", category: "Social Engineering", level: "Beginner", icon: "mail",
+        summary: "Fake messages that borrow a trusted name to get you to hand over logins or click something harmful.",
+        overview: "Phishing is a message, usually email or text, that pretends to come from a bank, an employer, or a delivery service. Its goal is to get you to enter a password, approve a payment, or open a harmful file. Spear phishing is the targeted version: the sender uses details about you, such as your manager's name or a project you work on, so the message feels routine.",
+        flow: [
+          { stage: "Lure", text: "A message arrives that looks like it comes from someone you trust and asks for quick action." },
+          { stage: "Hook", text: "You are sent to a lookalike sign-in page or asked to open an attachment." },
+          { stage: "Capture", text: "Your password, one-time code, or approval is collected by the sender." },
+          { stage: "Misuse", text: "The attacker signs in as you, reads mail, or asks your contacts and finance team for money." },
+        ],
+        signs: ["Sender address does not match the organisation's real domain", "Pressure to act within hours or face a penalty", "Generic greeting on a message that claims to know your account", "Link preview shows a different address than the text suggests", "An unexpected request to skip the normal approval process"],
+        protect: ["Check the full sender address, not only the display name", "Open sites from a bookmark or by typing the address yourself", "Turn on passkeys or authenticator-app sign-in", "Confirm unusual money or data requests through a second channel", "Report suspected phishing to your IT team or mail provider"],
+        impact: "An accounts-payable clerk at a mid-sized company received an email that appeared to come from the CEO asking for an urgent change to a supplier's bank details. The change was made before anyone phoned the CEO. The company recovered only part of the payment.",
+      },
+      {
+        id: "ransomware", name: "Ransomware", category: "Malware", level: "Intermediate", icon: "lock",
+        summary: "Malware that locks your files or devices and demands payment to restore access.",
+        overview: "Ransomware is malicious software that encrypts files so you cannot open them, then displays a demand for payment. Many groups also copy data first and threaten to publish it. It commonly arrives through phishing attachments, pirated software, or exposed remote-access services that lack strong sign-in protection.",
+        flow: [
+          { stage: "Entry", text: "A malicious attachment, download, or weakly protected remote service gives the attacker a foothold." },
+          { stage: "Spread", text: "The malware looks for other computers and shared drives it can reach from that foothold." },
+          { stage: "Lock", text: "Files are encrypted, and in many cases copied, then a demand appears on screen." },
+          { stage: "Pressure", text: "Victims face downtime, a payment decision, and the risk that stolen data is published." },
+        ],
+        signs: ["Files suddenly have strange new extensions or will not open", "A note appears on the desktop explaining how to pay", "Backup or security software is switched off without explanation", "Unusual network activity or slow file servers outside working hours", "Attachments that ask you to enable macros or editing"],
+        protect: ["Keep at least one backup offline or immutable and test restoring it", "Install system and app updates promptly", "Use multi-factor authentication on email and remote access", "Do not enable macros in files from unknown senders", "Disconnect an affected device from the network and call your IT contact right away"],
+        impact: "A small dental clinic lost access to appointment records for nine days after a staff member opened a fake invoice. Because the clinic had a recent offline backup, it restored its systems without paying, but it still had to notify patients and reschedule hundreds of visits.",
+      },
+      {
+        id: "mitm", name: "Man-in-the-middle (MitM)", category: "Network Attacks", level: "Intermediate", icon: "eye",
+        summary: "An attacker quietly sits between you and a service and can read or change what passes through.",
+        overview: "In a man-in-the-middle attack, someone positions themselves between your device and the service you are talking to. Traffic that is not properly encrypted, or connections where you click through certificate warnings, can be read or altered. Weak public networks and unsafe settings make this easier, while modern HTTPS makes it much harder.",
+        flow: [
+          { stage: "Position", text: "The attacker gets onto the path between you and the destination, often through a shared or fake network." },
+          { stage: "Intercept", text: "Your traffic passes through their system before reaching the real service." },
+          { stage: "Exploit", text: "Unencrypted data is read, or you are nudged to accept a bad certificate." },
+          { stage: "Abuse", text: "Captured session details or credentials are reused to access your accounts." },
+        ],
+        signs: ["Browser warns that a connection is not private or a certificate is invalid", "A site you normally reach over HTTPS loads without the padlock", "Sudden sign-outs on sites you just used", "A network asks you to install a certificate or profile to connect", "Pages that look slightly different from usual on a shared network"],
+        protect: ["Never click through certificate warnings on sign-in or payment pages", "Use a reputable VPN on networks you do not control", "Keep browsers and operating systems updated", "Prefer mobile data over unknown networks for sensitive tasks", "Do not install profiles or certificates a network asks for"],
+        impact: "A traveller connected to a free airport network and ignored a certificate warning while checking email. Days later, unfamiliar sign-ins appeared on their account. They changed their password, revoked active sessions, and switched on multi-factor authentication.",
+      },
+      {
+        id: "passwords", name: "Credential stuffing and brute force", category: "Account Attacks", level: "Beginner", icon: "key",
+        summary: "Automated guessing, or reuse of leaked passwords, to break into accounts.",
+        overview: "Brute force means automatically trying many password guesses. Credential stuffing takes email and password pairs leaked from one breached site and tries them on others, betting that people reuse passwords. Both are cheap and automated, so any account with a short or reused password is a realistic target.",
+        flow: [
+          { stage: "Collect", text: "Attackers gather leaked login lists or build a list of likely passwords." },
+          { stage: "Automate", text: "Software tries those combinations against many sites at high speed." },
+          { stage: "Match", text: "Accounts that reuse or use weak passwords let the attacker in." },
+          { stage: "Cash in", text: "Accounts are drained, resold, or used to attack your contacts." },
+        ],
+        signs: ["Login alerts from places or devices you do not recognise", "Many failed sign-in notifications in a short time", "Password reset emails you did not request", "A service tells you that your email appeared in a breach", "Changes to recovery email or phone number"],
+        protect: ["Use a unique password for every account, stored in a password manager", "Choose long passphrases rather than short complex strings", "Turn on multi-factor authentication, preferably passkeys or an authenticator app", "Check your email address on Have I Been Pwned and change affected passwords", "Respond to login alerts by changing the password and signing out other devices"],
+        impact: "After a hobby forum was breached, one member's shared password was used to access their online shop account the same week. Since they used a password manager elsewhere, only that one reused login was affected, and the damage ended there.",
+      },
+      {
+        id: "sqli", name: "SQL injection (concept)", category: "Web Vulnerabilities", level: "Intermediate", icon: "database",
+        summary: "A website flaw where user input is mistaken for database instructions.",
+        overview: "SQL injection is a flaw in how a website builds its database requests. If an application mixes what a visitor types with the commands it sends to the database, that input can be treated as part of the command instead of plain data. It is a developer-side problem that can expose stored records, and it is well understood and preventable.",
+        flow: [
+          { stage: "Input", text: "A site accepts text from a form, search box, or web address." },
+          { stage: "Mix-up", text: "The application combines that text directly with its database command without separating the two." },
+          { stage: "Misread", text: "The database cannot tell data from instructions and acts on the unexpected input." },
+          { stage: "Exposure", text: "Records that should stay private may be read or changed." },
+        ],
+        signs: ["Unexpected database error messages appear on public pages", "Pages behave oddly when given unusual input", "Logs show strange or very long values in form fields", "Customer data turns up in places it should not be", "Security scanners flag unparameterised queries"],
+        protect: ["Developers: use parameterised queries or prepared statements everywhere", "Give the application's database account only the permissions it needs", "Validate input and hide detailed errors from visitors", "Keep frameworks and libraries updated, and review code for risky query building", "Users: use unique passwords so a breach at one site does not spread"],
+        impact: "A regional retailer's old product-search page built queries unsafely. A routine security review found it before it was abused, and the team replaced the code with parameterised queries and reduced the database account's permissions.",
+      },
+      {
+        id: "xss", name: "Cross-site scripting (XSS, concept)", category: "Web Vulnerabilities", level: "Intermediate", icon: "code",
+        summary: "A website flaw that lets untrusted content run as part of a trusted page.",
+        overview: "Cross-site scripting happens when a website displays content from outside, such as a comment or a web address parameter, without handling it safely. The browser then treats that content as part of the page itself. Because the page is trusted, it can affect what you see or what your browser does on that site. Prevention is mostly the site owner's job.",
+        flow: [
+          { stage: "Submit", text: "Untrusted content is placed somewhere a site will later display it." },
+          { stage: "Reflect", text: "The site shows that content to a visitor without safely encoding it." },
+          { stage: "Run", text: "The visitor's browser treats the content as part of the trusted page." },
+          { stage: "Effect", text: "The page may be altered or the visitor's session on that site put at risk." },
+        ],
+        signs: ["Pages that show text or banners the site owner did not publish", "Unexpected pop-ups or redirects while on a trusted site", "Very long or oddly formatted links that point to a familiar site", "Comments or profile fields displaying odd formatting", "Security headers missing in scanner reports"],
+        protect: ["Developers: encode output and use frameworks that escape content by default", "Set a Content Security Policy to limit what a page may load", "Mark session cookies HttpOnly and Secure", "Users: be wary of unusually long links, even to familiar sites", "Keep your browser updated and sign out of sensitive sites when finished"],
+        impact: "A community forum let members post formatted profile text without proper filtering. A volunteer security tester reported it, and the site's maintainers fixed the filtering and reset sessions before any members were affected.",
+      },
+      {
+        id: "ddos", name: "Distributed denial of service (DDoS)", category: "Network Attacks", level: "Intermediate", icon: "server",
+        summary: "A flood of traffic from many sources that keeps real users from reaching a service.",
+        overview: "A DDoS attack overwhelms a website, game server, or network with traffic from many compromised devices at once, so genuine visitors cannot get through. It does not usually steal data. The goal is disruption, sometimes to extort a payment or to distract from another attack. Ordinary devices such as unsecured cameras can be recruited without their owners knowing.",
+        flow: [
+          { stage: "Recruit", text: "Attackers gather a large pool of devices, often poorly secured, or rent one." },
+          { stage: "Aim", text: "The pool is pointed at a single service or network." },
+          { stage: "Flood", text: "Requests arrive faster than the target can handle." },
+          { stage: "Outage", text: "Real users see slow pages or errors until the traffic is filtered or stops." },
+        ],
+        signs: ["Sudden slowdown or timeouts with no change on your side", "Huge traffic spikes from unusual regions", "Services failing while internal systems look healthy", "A message demanding payment to stop an attack", "Smart devices at home behaving oddly or slowing the network"],
+        protect: ["Site owners: use a CDN or DDoS protection service and rate limiting", "Prepare an incident plan and contact list before an attack happens", "Change default passwords on routers, cameras, and smart devices", "Install firmware updates for connected devices", "Do not pay extortion demands without advice from your provider and authorities"],
+        impact: "A small online ticket seller faced a sustained traffic flood on the morning of a big sale. Because it had already placed its site behind a protection service, most customers noticed only slower pages while the provider filtered the junk traffic.",
+      },
+      {
+        id: "wifi", name: "Public Wi-Fi eavesdropping", category: "Network Attacks", level: "Beginner", icon: "wifi",
+        summary: "Watching or imitating shared networks to see what connected people send.",
+        overview: "Cafe, hotel, and airport networks are shared with strangers. On a poorly configured network, someone else may be able to observe unprotected traffic. Attackers also create fake networks with believable names so people connect to them by mistake. Most sites now use HTTPS, which limits what can be seen, but caution is still wise.",
+        flow: [
+          { stage: "Setup", text: "An attacker joins a shared network or creates one with a believable name." },
+          { stage: "Connect", text: "People join, often automatically, because the name looks right." },
+          { stage: "Observe", text: "Any unprotected data or account details may be watched." },
+          { stage: "Reuse", text: "Information that was exposed is used to approach your accounts." },
+        ],
+        signs: ["Two networks with nearly identical names", "A network that needs no password and asks for personal details on a login page", "Pop-ups asking you to install software to connect", "Browser warnings that a site is not secure", "Your device joining networks automatically without asking"],
+        protect: ["Confirm the exact network name with staff before joining", "Turn off automatic joining of open networks", "Use a reputable VPN or your phone's mobile hotspot for sensitive tasks", "Only enter details on sites showing HTTPS and no browser warnings", "Turn off file sharing and sign out when finished"],
+        impact: "A conference attendee joined a network called almost the same as the venue's official one. Their phone later warned about security problems on several sites. They disconnected, used mobile data for the rest of the event, and changed key passwords that evening.",
+      },
+    ];
+
+    /* --- Defense Guide checklists --- */
+    // Personal Defense Guide checklists. Each item has a tip shown when it is unchecked.
+    const CHECKLISTS = [
+      { id: "accounts", title: "Account security", items: [
+        { t: "I use a password manager with unique passwords", tip: "Pick a manager from a reputable vendor and move your most important accounts first: email, banking, and work." },
+        { t: "Multi-factor authentication is on for email and banking", tip: "Your email account resets everything else, so protect it first. Prefer an authenticator app or passkey over text messages." },
+        { t: "I have set up passkeys where they are offered", tip: "Look under security settings for 'passkey'. They resist phishing because they only work on the real site." },
+        { t: "My recovery email and phone number are current", tip: "Outdated recovery details can lock you out or let someone else in. Review them twice a year." },
+        { t: "I check where my accounts are signed in", tip: "Most services list active devices. Sign out any you do not recognise." },
+      ]},
+      { id: "devices", title: "Device protection", items: [
+        { t: "Automatic updates are on for my phone and computer", tip: "Updates fix known flaws that attackers actively use. Turn on automatic installs and restart when prompted." },
+        { t: "My devices lock with a PIN, password, or biometrics", tip: "Use a screen lock of six digits or more and a short auto-lock time." },
+        { t: "Disk or device encryption is enabled", tip: "Phones usually encrypt by default. On computers, check BitLocker or FileVault in system settings." },
+        { t: "I keep an up-to-date backup that is stored separately", tip: "Aim for three copies, on two kinds of storage, with one offline or off-site. Test a restore once a year." },
+        { t: "I only install apps from official stores or vendors", tip: "Avoid cracked software and unknown download sites. They are a common source of malware." },
+      ]},
+      { id: "habits", title: "Browsing and email habits", items: [
+        { t: "I check the sender and link address before clicking", tip: "Hover over links on a computer and press and hold on a phone to preview where they lead." },
+        { t: "I verify urgent requests using a different channel", tip: "If a message asks for money or credentials, call the person using a number you already have." },
+        { t: "I open important sites from bookmarks, not email links", tip: "Bookmarking your bank and work sign-in pages avoids lookalike sites." },
+        { t: "I know how to report a phishing message", tip: "Use the report button in your mail app or forward to your IT team. Reports help protect others." },
+        { t: "I limit browser extensions to ones I need", tip: "Remove unused extensions and check permissions. Extensions can read what you view." },
+      ]},
+      { id: "network", title: "Network safety", items: [
+        { t: "My home router uses WPA3 or WPA2 and a strong password", tip: "Open your router's settings and look for the wireless security mode. Avoid WEP or open networks." },
+        { t: "I changed the router's default admin password", tip: "Default admin logins are widely known. Set a unique one and turn off remote administration." },
+        { t: "Router firmware is updated", tip: "Check the router's admin page or app for updates, and turn on automatic updates if available." },
+        { t: "I use a VPN or mobile data on public Wi-Fi", tip: "A reputable VPN encrypts traffic between your device and the VPN provider on shared networks." },
+        { t: "Smart home devices are on a guest or separate network", tip: "Putting cameras and speakers on a guest network keeps them away from your computers and files." },
+      ]},
+    ];
+
+    /* --- Blog articles --- */
+    // Blog articles. Body strings starting with '## ' render as sub-headings.
+    const ARTICLES = [
+      { id: "a1", title: "How to spot a phishing email in 30 seconds", category: "Social Engineering", read: 4, date: "Nov 18, 2026",
+        excerpt: "Four quick checks that catch most fake messages before you click.",
+        body: [
+          "Most phishing messages share a few habits. You do not need technical skill to catch them, only a short routine you run every time a message asks you to do something.",
+          "## Check the sender",
+          "Look at the full address, not just the display name. A message from 'Northwind Bank' sent from a domain that is not the bank's own is a warning sign. Small spelling changes, extra words, and unusual endings are common.",
+          "## Look at the pressure",
+          "Phishing leans on urgency and fear: your account will close, a package will be returned, a manager needs help right now. Real organisations still give time and offer a way to verify.",
+          "## Preview the link",
+          "Hover over links on a computer, or press and hold on a phone, to see where they go. If it is not the address you would expect, do not open it. Go to the site yourself instead.",
+          "## Verify another way",
+          "If a message asks for money, a password, or a code, contact the sender using a phone number or app you already trust. Two minutes of checking is cheap compared with recovering from a compromised account.",
+        ]},
+      { id: "a2", title: "Why passkeys are replacing passwords", category: "Accounts", read: 5, date: "Nov 4, 2026",
+        excerpt: "Passkeys are easier to use and much harder to phish. Here is how they work.",
+        body: [
+          "A passkey replaces your password with a pair of cryptographic keys. One stays on your device, and the other is stored by the website. You prove it is you by unlocking your device with a fingerprint, face, or PIN.",
+          "## Why they resist phishing",
+          "A passkey is tied to the real website's address. If you land on a lookalike page, your device simply will not offer the passkey, so there is nothing for you to type into the wrong place.",
+          "## Why they help with leaks",
+          "Websites store only the public half. If a site is breached, attackers get nothing they can reuse on other sites. There is no password to guess or stuff elsewhere.",
+          "## Getting started",
+          "Open the security settings on your email, banking, or social accounts and look for 'passkey' or 'sign in with your device'. Keep a recovery method available, and check that your passkeys sync through a trusted account so you are not locked out if a phone is lost.",
+        ]},
+      { id: "a3", title: "Setting up a secure home Wi-Fi router", category: "Network", read: 6, date: "Oct 22, 2026",
+        excerpt: "A 20-minute checklist to harden the device that every other device depends on.",
+        body: [
+          "Your router connects everything in your home to the internet, so its settings matter. Most improvements take a few minutes and need no special tools.",
+          "## Change the admin login",
+          "Sign in to the router's admin page and replace the default admin password with a long, unique one. Turn off remote administration unless you truly need it.",
+          "## Pick strong wireless security",
+          "Choose WPA3 if your devices support it, otherwise WPA2 with AES. Set a long passphrase for the Wi-Fi password that you do not use elsewhere. Avoid WEP and open networks.",
+          "## Update the firmware",
+          "Check for firmware updates and enable automatic updates when offered. Older routers that no longer receive updates should be replaced.",
+          "## Separate your devices",
+          "Turn on the guest network for visitors and smart home gadgets. This keeps them away from laptops and file storage. Turn off WPS, which can weaken your protection.",
+        ]},
+      { id: "a4", title: "Ransomware-proof backups: the 3-2-1 rule", category: "Malware", read: 5, date: "Oct 9, 2026",
+        excerpt: "A reliable backup is the single best way to recover without paying anyone.",
+        body: [
+          "Ransomware works because losing your files hurts. A good backup removes that leverage. The 3-2-1 rule is a simple way to build one.",
+          "## What it means",
+          "Keep three copies of important data: the original and two backups. Store them on two different kinds of storage, such as your computer and an external drive or cloud service. Keep one copy off-site or offline.",
+          "## Why the offline copy matters",
+          "Ransomware can encrypt anything that stays connected to your device, including a plugged-in backup drive. An offline or immutable copy stays out of reach.",
+          "## Test your restore",
+          "A backup you have never restored is a guess. Once or twice a year, restore a few files and confirm they open. Note how long a full restore would take so you can plan for it.",
+        ]},
+      { id: "a5", title: "Your first week with a password manager", category: "Accounts", read: 4, date: "Sep 26, 2026",
+        excerpt: "A calm, step-by-step way to switch without changing everything at once.",
+        body: [
+          "Moving to a password manager feels big, but you can do it in small pieces. The goal is a unique password for each account, without having to remember them all.",
+          "## Day one: set up and protect",
+          "Install a manager from a reputable provider. Create a long master passphrase that you use nowhere else, and save the recovery information in a safe place.",
+          "## Days two to four: start with what matters",
+          "Change passwords for your email, banking, and work accounts first. Let the manager generate them. Each time you sign in elsewhere, save or update the entry.",
+          "## Days five to seven: tighten up",
+          "Turn on multi-factor authentication for the manager itself and for your email. Check the built-in breach report and fix any reused or exposed passwords it flags.",
+        ]},
+      { id: "a6", title: "What to do after a data breach notice", category: "Response", read: 4, date: "Sep 12, 2026",
+        excerpt: "A breach email is stressful. These steps help you act in the right order.",
+        body: [
+          "Receiving a breach notice is common, and the right response is calm and methodical. First, confirm the notice is real by going to the company's official site or app rather than clicking the email.",
+          "## Secure the account",
+          "Change the password for that account and any other place you reused it. Turn on multi-factor authentication and sign out of other devices.",
+          "## Think about what was exposed",
+          "If the notice mentions payment details, contact your bank about monitoring or replacing the card. If identity details such as dates of birth were involved, consider a credit freeze where your country offers one.",
+          "## Watch for follow-up scams",
+          "Breaches are often followed by phishing that mentions the real incident. Treat any message about the breach with extra care and verify it independently.",
+        ]},
+    ];
+
+    /* --- Resource directory --- */
+    // Trusted external resources shown in the Resource Directory.
+    const RESOURCES = [
+      { name: "CISA: Secure Our World", type: "Government", url: "https://www.cisa.gov/secure-our-world", desc: "Plain-language tips from the US cybersecurity agency on passwords, updates, phishing, and multi-factor authentication." },
+      { name: "CISA: Stop Ransomware", type: "Government", url: "https://www.cisa.gov/stopransomware", desc: "Guidance, alerts, and response checklists for preventing and recovering from ransomware." },
+      { name: "NCSC (UK) guidance", type: "Government", url: "https://www.ncsc.gov.uk", desc: "Practical advice for individuals and small organisations from the UK's National Cyber Security Centre." },
+      { name: "OWASP", type: "Framework", url: "https://owasp.org", desc: "The Open Worldwide Application Security Project, home of the Top 10 web application risks and free learning material." },
+      { name: "NIST Cybersecurity Framework", type: "Framework", url: "https://www.nist.gov/cyberframework", desc: "A widely used structure for managing cyber risk, helpful for small teams planning a security programme." },
+      { name: "Have I Been Pwned", type: "Tool", url: "https://haveibeenpwned.com", desc: "Check whether your email address has appeared in known data breaches and sign up for alerts." },
+      { name: "No More Ransom", type: "Tool", url: "https://www.nomoreransom.org", desc: "A collaboration of law enforcement and security companies offering free decryption tools for some ransomware." },
+      { name: "EFF Surveillance Self-Defense", type: "Learning", url: "https://ssd.eff.org", desc: "Step-by-step guides on protecting your privacy and communications, from the Electronic Frontier Foundation." },
+      { name: "Stay Safe Online", type: "Learning", url: "https://staysafeonline.org", desc: "Educational resources from the National Cybersecurity Alliance for families, workplaces, and students." },
+      { name: "FTC ReportFraud", type: "Government", url: "https://reportfraud.ftc.gov", desc: "Report scams and fraud, and read what to do if you have already shared information." },
+    ];
+
+    /* --- Home page phishing demo --- */
+    // Red flags used by the interactive email demo on the home page.
+    const PHISH_FLAGS = [
+      { id: "sender", label: "alerts@northwind-secure-login.co", why: "The domain is not the bank's own. Lookalike domains that add words such as 'secure' or 'login' are a classic sign." },
+      { id: "urgent", label: "Your account will be suspended in 24 hours", why: "Artificial deadlines push you to act before you think. Real banks do not threaten sudden closure by email." },
+      { id: "greeting", label: "Dear Customer", why: "A genuine message about your account usually uses your name. Generic greetings suggest a mass mailing." },
+      { id: "link", label: "Verify my account", why: "The button's real destination is a different address from the bank's site. Preview a link before clicking, or go to the site directly." },
+    ];
+
+    /* ======================================================================
+       2. STATE
+       ====================================================================== */
+    const NAV_LINKS = [
+      ["home", "Home"],
+      ["attacks", "Attack Library"],
+      ["defense", "Defense Guide"],
+      ["blog", "Blog & Resources"],
+    ];
+
+    const state = {
+      view: "home",
+      dark: true,
+      attackCategory: "All",
+      attackLevel: "All",
+      resourceType: "All",
+      resourceQuery: "",
+      phishFound: [],       // ids of red flags found in the demo email
+      attackChecks: {},     // "attackId:index" -> true
+      defenseChecks: {},    // "checklistId:index" -> true
+    };
+
+    /* ======================================================================
+       3. HELPERS
+       ====================================================================== */
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+
+    const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+    const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ESCAPES[c]);
+
+    const levelColor = (level) => (level === "Beginner" ? "var(--safe)" : "var(--warn)");
+
+    /* Inline SVG icons (stroke style) so the page needs no icon library. */
+    const ICON_PATHS = {
+      shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+      shieldCheck: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+      search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+      sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+      moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+      x: '<path d="M18 6 6 18M6 6l12 12"/>',
+      mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+      lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+      eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+      key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>',
+      database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+      code: '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
+      server: '<rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/>',
+      wifi: '<path d="M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.859a10 10 0 0 1 14 0M8.5 16.429a5 5 0 0 1 7 0"/>',
+      alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
+      clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+      external: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+      check: '<path d="M20 6 9 17l-5-5"/>',
+    };
+    const icon = (name, size = 18) =>
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]}</svg>`;
+
+    /* Row of filter buttons. `group` tells the click handler which filter to change. */
+    function pillsHtml(group, label, options, selected) {
+      const buttons = ["All", ...options].map((option) =>
+        `<button class="pill" data-pill="${group}" data-value="${esc(option)}" aria-pressed="${option === selected}">${esc(option)}</button>`
+      ).join("");
+      return `<div class="pill-group" role="group" aria-label="${label}"><span class="muted small">${label}</span>${buttons}</div>`;
+    }
+
+    function emptyStateHtml(title, hint, resetAttribute) {
+      return `<div class="card empty"><p class="strong">${title}</p><p class="muted small mt-1">${hint}</p><button class="btn mt-2" ${resetAttribute}>Clear filters</button></div>`;
+    }
+
+    /* Defense guide numbers, calculated from state. */
+    function defenseStats() {
+      const all = CHECKLISTS.flatMap((list) =>
+        list.items.map((item, i) => ({ ...item, category: list.title, key: `${list.id}:${i}` }))
+      );
+      const done = all.filter((item) => state.defenseChecks[item.key]).length;
+      return {
+        total: all.length,
+        done,
+        pct: Math.round((done / all.length) * 100),
+        missing: all.filter((item) => !state.defenseChecks[item.key]),
+      };
+    }
+
+    /* ======================================================================
+       4. VIEWS  (each returns an HTML string)
+       ====================================================================== */
+
+    /* ---- Home ---- */
+    function phishFeedbackHtml() {
+      const notes = state.phishFound
+        .map((id) => PHISH_FLAGS.find((f) => f.id === id))
+        .map((f) => `<p class="flag-note"><strong>${esc(f.label)}.</strong> ${esc(f.why)}</p>`)
+        .join("");
+      if (state.phishFound.length === 0) return `<p class="muted small">Explanations appear here as you find each flag.</p>`;
+      const win = state.phishFound.length === PHISH_FLAGS.length
+        ? `<p class="success">You found them all. Browse the Attack Library to see how other attacks work.</p>` : "";
+      return notes + win;
+    }
+
+    function phishDemoHtml() {
+      const flag = (id, text) =>
+        `<button class="flag" data-flag="${id}" aria-pressed="${state.phishFound.includes(id)}">${text}</button>`;
+      return `
+        <div class="card">
+          <div class="demo-head">
+            <h2>Spot the red flags</h2>
+            <span class="small muted" id="phish-count" aria-live="polite">${state.phishFound.length} of ${PHISH_FLAGS.length} found</span>
+          </div>
+          <p class="muted small">This email is fake. Select the parts that look suspicious.</p>
+          <div class="email mt-1">
+            <p><span class="muted">From: </span>Northwind Bank Security &lt;${flag("sender", "alerts@northwind-secure-login.co")}&gt;</p>
+            <p><span class="muted">Subject: </span>${flag("urgent", "Your account will be suspended in 24 hours")}</p>
+            <p>${flag("greeting", "Dear Customer")},</p>
+            <p>We noticed unusual activity on your account. Please confirm your details to keep your account open.</p>
+            <p>${flag("link", "Verify my account")}</p>
+          </div>
+          <div class="stack mt-1" id="phish-feedback" aria-live="polite">${phishFeedbackHtml()}</div>
+        </div>`;
+    }
+
+    function attackCardHtml(attack) {
+      return `
+        <button class="card card-button attack-card" data-open-attack="${attack.id}">
+          <div class="card-top">
+            ${icon(attack.icon, 22)}
+            <span class="tag" style="color:${levelColor(attack.level)};border-color:${levelColor(attack.level)}">${attack.level}</span>
+          </div>
+          <h3>${esc(attack.name)}</h3>
+          <p class="muted small card-grow">${esc(attack.summary)}</p>
+          <span class="tag tag-self">${esc(attack.category)}</span>
+        </button>`;
+    }
+
+    function homeView() {
+      const checklistItems = CHECKLISTS.reduce((n, list) => n + list.items.length, 0);
+      const stats = [
+        [ATTACKS.length, "attack types covered"],
+        [checklistItems, "actionable checklist items"],
+        [RESOURCES.length + ARTICLES.length, "curated resources and articles"],
+      ];
+      const featured = ATTACKS.filter((a) => ["phishing", "passwords", "wifi"].includes(a.id));
+      return `
+        <section class="container hero">
+          <div>
+            <h1>Understand how attacks work, then make them fail.</h1>
+            <p class="lead muted">ShieldEdu explains common cyber threats in plain language and gives you practical checklists for protecting your accounts, devices, and network. Everything here is defensive and built for learning.</p>
+            <div class="cta-row">
+              <button class="btn btn-safe" data-view="attacks">Explore Attack Library</button>
+              <button class="btn" data-view="defense">Read Defense Guides</button>
+            </div>
+          </div>
+          ${phishDemoHtml()}
+        </section>
+
+        <section class="container" aria-label="Site statistics">
+          <dl class="stats card">
+            ${stats.map(([n, label]) => `<div><dt>${n}</dt><dd>${label}</dd></div>`).join("")}
+          </dl>
+        </section>
+
+        <section class="container section-last">
+          <h2 class="section-title mt-3">Where most people get hurt first</h2>
+          <div class="grid grid-triple">${featured.map(attackCardHtml).join("")}</div>
+        </section>`;
+    }
+
+    /* ---- Attack Library ---- */
+    function attackGridHtml() {
+      const list = ATTACKS.filter((a) =>
+        (state.attackCategory === "All" || a.category === state.attackCategory) &&
+        (state.attackLevel === "All" || a.level === state.attackLevel));
+      if (list.length === 0) {
+        return emptyStateHtml("No attacks match these filters.", "Try a different category or level.", "data-reset-attacks");
+      }
+      return `<div class="grid grid-cards mt-3">${list.map(attackCardHtml).join("")}</div>`;
+    }
+
+    function attacksView() {
+      return `
+        <section class="container section-last">
+          <h1 class="page-title">Attack Library</h1>
+          <p class="page-intro muted">Concept-level explanations of how common attacks unfold and what stops them. Select a card to open the full breakdown.</p>
+          <div class="filters" id="attack-filters">
+            ${pillsHtml("attack-category", "Category", CATEGORIES, state.attackCategory)}
+            ${pillsHtml("attack-level", "Level", LEVELS, state.attackLevel)}
+          </div>
+          <div id="attack-grid">${attackGridHtml()}</div>
+        </section>`;
+    }
+
+    /* ---- Defense Guide ---- */
+    function defenseSummaryHtml() {
+      const { done, total, pct } = defenseStats();
+      const grade = pct >= 80 ? "Strong foundation" : pct >= 50 ? "Good progress" : pct > 0 ? "Getting started" : "Not started yet";
+      return `
+        <div class="row-between">
+          <div>
+            <p class="muted small">Security readiness</p>
+            <p class="score" style="color:${pct >= 50 ? "var(--safe)" : "var(--warn)"}">${pct}%</p>
+          </div>
+          <div class="right">
+            <p class="strong">${grade}</p>
+            <p class="muted small">${done} of ${total} habits in place</p>
+          </div>
+        </div>
+        <div class="bar mt-1" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Security readiness"><div style="width:${pct}%"></div></div>
+        ${done > 0 ? `<button class="btn mt-2" data-reset-defense>Reset checklist</button>` : ""}`;
+    }
+
+    function defenseTipsHtml() {
+      const { missing } = defenseStats();
+      if (missing.length === 0) {
+        return `<h2 class="section-title">Everything is checked</h2>
+          <p class="card" style="border-color:var(--safe)"><span style="color:var(--safe)">${icon("check", 16)}</span> Nice work. Revisit this list every few months, since settings and habits drift over time.</p>`;
+      }
+      const tips = missing.slice(0, 6).map((m) => `
+        <div class="card">
+          <p class="strong small">${esc(m.t)}</p>
+          <p class="muted small mt-1">${esc(m.tip)}</p>
+          <span class="tag mt-1">${esc(m.category)}</span>
+        </div>`).join("");
+      const more = missing.length > 6
+        ? `<p class="muted small mt-2">Showing 6 of ${missing.length}. Complete a few and the next tips will appear.</p>` : "";
+      return `<h2 class="section-title">Tips for what is left</h2><div class="grid grid-pairs">${tips}</div>${more}`;
+    }
+
+    function defenseView() {
+      const lists = CHECKLISTS.map((list) => `
+        <fieldset class="card">
+          <legend>${esc(list.title)}</legend>
+          <ul class="stack">
+            ${list.items.map((item, i) => {
+              const key = `${list.id}:${i}`;
+              return `<li><label class="check-item"><input type="checkbox" data-check="defense" data-key="${key}" ${state.defenseChecks[key] ? "checked" : ""}><span>${esc(item.t)}</span></label></li>`;
+            }).join("")}
+          </ul>
+        </fieldset>`).join("");
+      return `
+        <section class="container section-last">
+          <h1 class="page-title">Personal Defense Guide</h1>
+          <p class="page-intro muted">Check off what you already do. Your readiness score updates as you go, and tips appear for anything left.</p>
+          <div class="card mt-3" id="defense-summary">${defenseSummaryHtml()}</div>
+          <div class="grid grid-pairs mt-3">${lists}</div>
+          <div class="mt-4" id="defense-tips">${defenseTipsHtml()}</div>
+        </section>`;
+    }
+
+    /* ---- Blog & Resources ---- */
+    function resourceListHtml() {
+      const query = state.resourceQuery.trim().toLowerCase();
+      const list = RESOURCES.filter((r) =>
+        (state.resourceType === "All" || r.type === state.resourceType) &&
+        (!query || (r.name + " " + r.desc).toLowerCase().includes(query)));
+      if (list.length === 0) {
+        return emptyStateHtml("No resources match.", "Try another type or clear the text filter.", "data-reset-resources");
+      }
+      return `<ul class="grid grid-pairs mt-3">${list.map((r) => `
+        <li class="card">
+          <div class="resource-head"><h3>${esc(r.name)}</h3><span class="tag">${esc(r.type)}</span></div>
+          <p class="muted small mt-1">${esc(r.desc)}</p>
+          <a class="link-ext" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Visit site ${icon("external", 14)}</a>
+        </li>`).join("")}</ul>`;
+    }
+
+    function blogView() {
+      const articles = ARTICLES.map((a) => `
+        <button class="card card-button" data-open-article="${a.id}">
+          <span class="tag tag-self" style="margin-top:0">${esc(a.category)}</span>
+          <h3>${esc(a.title)}</h3>
+          <p class="muted small card-grow">${esc(a.excerpt)}</p>
+          <p class="read-meta">${icon("clock", 13)} ${a.read} min read, ${esc(a.date)}</p>
+        </button>`).join("");
+      return `
+        <section class="container section-last">
+          <h1 class="page-title">Blog</h1>
+          <p class="page-intro muted">Short, practical reads you can finish over coffee.</p>
+          <div class="grid grid-cards mt-3">${articles}</div>
+
+          <h2 class="page-title mt-4">Trusted resources</h2>
+          <p class="page-intro muted">Official guidance, frameworks, and free tools. Links open in a new tab.</p>
+          <div class="filters">
+            ${pillsHtml("resource-type", "Type", RES_TYPES, state.resourceType)}
+            <div style="max-width:22rem"><input type="text" id="resource-filter" placeholder="Filter resources" aria-label="Filter resources" value="${esc(state.resourceQuery)}" /></div>
+          </div>
+          <div id="resource-list">${resourceListHtml()}</div>
+        </section>`;
+    }
+
+    const VIEWS = { home: homeView, attacks: attacksView, defense: defenseView, blog: blogView };
+
+    /* ---- Header and footer pieces ---- */
+    function renderNav() {
+      const links = NAV_LINKS.map(([view, label]) =>
+        `<button class="nav-link" data-view="${view}" ${state.view === view ? 'aria-current="page"' : ""}>${label.replace("&", "&amp;")}</button>`
+      ).join("");
+      $("#nav-desktop").innerHTML = links;
+      $("#nav-mobile").innerHTML = links;
+    }
+
+    function renderTheme() {
+      document.documentElement.dataset.theme = state.dark ? "dark" : "light";
+      const toggle = $("#theme-toggle");
+      toggle.innerHTML = icon(state.dark ? "sun" : "moon");
+      toggle.setAttribute("aria-label", state.dark ? "Switch to light mode" : "Switch to dark mode");
+    }
+
+    function renderView(scrollToTop = true) {
+      $("#main").innerHTML = VIEWS[state.view]();
+      renderNav();
+      if (scrollToTop) window.scrollTo(0, 0);
+    }
+
+    function goTo(view) {
+      state.view = view;
+      renderView();
+    }
+
+    /* ======================================================================
+       5. DIALOGS  (attack slide-over + article modal)
+       ====================================================================== */
+    let returnFocusTo = null;
+
+    function openDialog(html) {
+      returnFocusTo = document.activeElement;
+      $("#dialog-root").innerHTML = html;
+      document.body.classList.add("no-scroll");
+      dialogFocusables()[0]?.focus();
+    }
+
+    function closeDialog() {
+      $("#dialog-root").innerHTML = "";
+      document.body.classList.remove("no-scroll");
+      returnFocusTo?.focus?.();
+      returnFocusTo = null;
+    }
+
+    const dialogFocusables = () => $$("#dialog-root button, #dialog-root a[href], #dialog-root input");
+    const dialogIsOpen = () => $("#dialog-root").children.length > 0;
+
+    function attackProgressText(attack) {
+      const done = attack.protect.filter((_, i) => state.attackChecks[`${attack.id}:${i}`]).length;
+      return `${done} of ${attack.protect.length} done`;
+    }
+
+    function openAttack(id) {
+      const a = ATTACKS.find((item) => item.id === id);
+      const steps = a.flow.map((step, i) => `
+        <li>
+          <span class="step-dot ${i === a.flow.length - 1 ? "step-dot-last" : ""}">${i + 1}</span>
+          <p class="step-name">${esc(step.stage)}</p>
+          <p class="muted small">${esc(step.text)}</p>
+        </li>`).join("");
+      const signs = a.signs.map((s) => `<li>${icon("alert", 16)}<span>${esc(s)}</span></li>`).join("");
+      const protect = a.protect.map((p, i) => {
+        const key = `${a.id}:${i}`;
+        return `<li><label class="card check-row"><input type="checkbox" data-check="attack" data-key="${key}" data-attack="${a.id}" ${state.attackChecks[key] ? "checked" : ""}><span>${esc(p)}</span></label></li>`;
+      }).join("");
+
+      openDialog(`
+        <div class="overlay overlay-right" data-overlay>
+          <aside class="panel" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+            <div class="dialog-body">
+              <div class="dialog-head">
+                <div>
+                  <h2 id="dialog-title">${esc(a.name)}</h2>
+                  <div class="tag-row">
+                    <span class="tag">${esc(a.category)}</span>
+                    <span class="tag" style="color:${levelColor(a.level)};border-color:${levelColor(a.level)}">${a.level}</span>
+                  </div>
+                </div>
+                <button class="btn btn-icon" data-close aria-label="Close panel">${icon("x")}</button>
+              </div>
+
+              <h3 class="dialog-section">Overview</h3>
+              <p>${esc(a.overview)}</p>
+
+              <h3 class="dialog-section">How it happens</h3>
+              <ol class="timeline">${steps}</ol>
+
+              <h3 class="dialog-section">Warning signs</h3>
+              <ul class="stack signs">${signs}</ul>
+
+              <div class="row-between" style="margin-top:1.5rem">
+                <h3 style="font-size:1.15rem">How to protect yourself</h3>
+                <span class="muted small" id="panel-progress" aria-live="polite">${attackProgressText(a)}</span>
+              </div>
+              <ul class="stack mt-1">${protect}</ul>
+
+              <h3 class="dialog-section">Real-world impact</h3>
+              <p class="impact">${esc(a.impact)}</p>
+              <p class="muted tiny mt-1">Anonymised and illustrative, shown to explain why the topic matters.</p>
+            </div>
+          </aside>
+        </div>`);
+    }
+
+    function openArticle(id) {
+      const a = ARTICLES.find((item) => item.id === id);
+      const body = a.body.map((text) =>
+        text.startsWith("## ") ? `<h3>${esc(text.slice(3))}</h3>` : `<p>${esc(text)}</p>`
+      ).join("");
+      openDialog(`
+        <div class="overlay overlay-center" data-overlay>
+          <article class="modal" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+            <div class="dialog-body dialog-body-modal">
+              <div class="dialog-head">
+                <div>
+                  <span class="tag">${esc(a.category)}</span>
+                  <h2 id="dialog-title" style="font-size:1.9rem;margin-top:.75rem">${esc(a.title)}</h2>
+                  <p class="muted small article-meta">${esc(a.date)}, ${a.read} min read</p>
+                </div>
+                <button class="btn btn-icon" data-close aria-label="Close article">${icon("x")}</button>
+              </div>
+              <div class="article-body">${body}</div>
+            </div>
+          </article>
+        </div>`);
+    }
+
+    /* ======================================================================
+       6. BEHAVIOUR  (one delegated listener per event type)
+       ====================================================================== */
+
+    /* ---- Site-wide search ---- */
+    function searchSite(text) {
+      const q = text.trim().toLowerCase();
+      if (!q) return [];
+      const matches = (...fields) => fields.some((f) => f.toLowerCase().includes(q));
+      return [
+        ...ATTACKS.filter((a) => matches(a.name, a.summary, a.category)).map((a) => ({ kind: "Attack", label: a.name, id: a.id })),
+        ...ARTICLES.filter((a) => matches(a.title, a.excerpt, a.category)).map((a) => ({ kind: "Article", label: a.title, id: a.id })),
+        ...RESOURCES.filter((r) => matches(r.name, r.desc, r.type)).map((r) => ({ kind: "Resource", label: r.name, id: r.name })),
+      ].slice(0, 7);
+    }
+
+    function renderSearchResults() {
+      const box = $("#search-results");
+      const text = $("#search").value;
+      if (!text.trim()) { box.hidden = true; return; }
+      const results = searchSite(text);
+      box.innerHTML = results.length
+        ? results.map((r) => `<li><button data-result-kind="${r.kind}" data-result-id="${esc(r.id)}"><span>${esc(r.label)}</span><span class="tag">${r.kind}</span></button></li>`).join("")
+        : `<li class="search-empty">Nothing found for "${esc(text)}". Try a topic like phishing or passwords.</li>`;
+      box.hidden = false;
+    }
+
+    function openSearchResult(kind, id) {
+      $("#search").value = "";
+      $("#search-results").hidden = true;
+      if (kind === "Attack") openAttack(id);
+      else if (kind === "Article") openArticle(id);
+      else goTo("blog");
+    }
+
+    /* ---- Filters (pill buttons) ---- */
+    const PILL_STATE = { "attack-category": "attackCategory", "attack-level": "attackLevel", "resource-type": "resourceType" };
+
+    function refreshAfterFilter(group) {
+      if (group.startsWith("attack")) $("#attack-grid").innerHTML = attackGridHtml();
+      else $("#resource-list").innerHTML = resourceListHtml();
+    }
+
+    function selectPill(button) {
+      const group = button.dataset.pill;
+      state[PILL_STATE[group]] = button.dataset.value;
+      $$(`[data-pill="${group}"]`).forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+      refreshAfterFilter(group);
+    }
+
+    function resetAttackFilters() {
+      state.attackCategory = "All";
+      state.attackLevel = "All";
+      $("#attack-filters").innerHTML =
+        pillsHtml("attack-category", "Category", CATEGORIES, "All") + pillsHtml("attack-level", "Level", LEVELS, "All");
+      $("#attack-grid").innerHTML = attackGridHtml();
+    }
+
+    function resetResourceFilters() {
+      state.resourceType = "All";
+      state.resourceQuery = "";
+      renderView(false);
+    }
+
+    /* ---- Phishing demo ---- */
+    function toggleFlag(button) {
+      const id = button.dataset.flag;
+      const found = state.phishFound;
+      state.phishFound = found.includes(id) ? found.filter((x) => x !== id) : [...found, id];
+      button.setAttribute("aria-pressed", String(state.phishFound.includes(id)));
+      const count = $("#phish-count");
+      count.textContent = `${state.phishFound.length} of ${PHISH_FLAGS.length} found`;
+      count.style.color = state.phishFound.length === PHISH_FLAGS.length ? "var(--safe)" : "";
+      $("#phish-feedback").innerHTML = phishFeedbackHtml();
+    }
+
+    /* ---- Checklists ---- */
+    function onCheckChange(input) {
+      const checked = input.checked;
+      if (input.dataset.check === "attack") {
+        state.attackChecks[input.dataset.key] = checked;
+        const attack = ATTACKS.find((a) => a.id === input.dataset.attack);
+        $("#panel-progress").textContent = attackProgressText(attack);
+      } else {
+        state.defenseChecks[input.dataset.key] = checked;
+        $("#defense-summary").innerHTML = defenseSummaryHtml();
+        $("#defense-tips").innerHTML = defenseTipsHtml();
+      }
+    }
+
+    /* ---- Newsletter (mock, nothing is sent or stored) ---- */
+    function submitNewsletter() {
+      const email = $("#nl-email").value.trim();
+      const message = $("#nl-message");
+      message.hidden = false;
+      if (/^\S+@\S+\.\S+$/.test(email)) {
+        $("#newsletter-form").hidden = true;
+        message.style.color = "var(--safe)";
+        message.textContent = `Thanks. A confirmation would be sent to ${email}. This demo does not store addresses.`;
+        message.setAttribute("role", "status");
+      } else {
+        message.style.color = "var(--risk)";
+        message.textContent = "Enter a valid email address, like name@example.com.";
+        message.setAttribute("role", "alert");
+      }
+    }
+
+    /* ---- Clicks ---- */
+    document.addEventListener("click", (event) => {
+      const target = event.target;
+      const on = (selector) => target.closest(selector);
+      let el;
+
+      if ((el = on("[data-view]"))) return goTo(el.dataset.view);
+      if ((el = on("[data-open-attack]"))) return openAttack(el.dataset.openAttack);
+      if ((el = on("[data-open-article]"))) return openArticle(el.dataset.openArticle);
+      if ((el = on("[data-result-kind]"))) return openSearchResult(el.dataset.resultKind, el.dataset.resultId);
+      if ((el = on("[data-flag]"))) return toggleFlag(el);
+      if ((el = on("[data-pill]"))) return selectPill(el);
+      if (on("[data-reset-attacks]")) return resetAttackFilters();
+      if (on("[data-reset-resources]")) return resetResourceFilters();
+      if (on("[data-reset-defense]")) { state.defenseChecks = {}; return renderView(false); }
+      if (on("[data-close]") || target.matches("[data-overlay]")) return closeDialog();
+      if (on("#theme-toggle")) { state.dark = !state.dark; return renderTheme(); }
+      if (on("#nl-submit")) return submitNewsletter();
+    });
+
+    /* ---- Other events ---- */
+    document.addEventListener("change", (event) => {
+      if (event.target.matches("[data-check]")) onCheckChange(event.target);
+    });
+
+    document.addEventListener("input", (event) => {
+      if (event.target.id === "search") renderSearchResults();
+      if (event.target.id === "resource-filter") {
+        state.resourceQuery = event.target.value;
+        $("#resource-list").innerHTML = resourceListHtml();
+      }
+    });
+
+    $("#search").addEventListener("focus", renderSearchResults);
+    $("#search").addEventListener("blur", () => setTimeout(() => ($("#search-results").hidden = true), 150));
+    /* Keep the search box focused while a result is being clicked. */
+    $("#search-results").addEventListener("mousedown", (event) => event.preventDefault());
+    $("#nl-email").addEventListener("keydown", (event) => { if (event.key === "Enter") submitNewsletter(); });
+
+    /* Keyboard support for dialogs: Escape closes, Tab stays inside. */
+    document.addEventListener("keydown", (event) => {
+      if (!dialogIsOpen()) return;
+      if (event.key === "Escape") return closeDialog();
+      if (event.key !== "Tab") return;
+      const items = dialogFocusables();
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    });
+
+    /* ======================================================================
+       7. INIT
+       ====================================================================== */
+    $("#brand").innerHTML = icon("shield", 22) + " ShieldEdu";
+    $("#footer-brand").innerHTML = icon("shieldCheck", 20) + " ShieldEdu";
+    $("#search-icon").innerHTML = icon("search", 16);
+    renderTheme();
+    renderView(false);
+  </script>
+</body>
+</html>
